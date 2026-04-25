@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum ItemStatus {
+  AVAILABLE
+  RESERVED
+  FULFILLED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  FULFILLED
+  CANCELLED
+}
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  passwordHash      String?
+  role              Role      @default(USER)
+  googleId          String?   @unique
+  avatarUrl         String?
+  avatarPublicId    String?
+  resetTokenHash    String?   @unique
+  resetTokenExpires DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  wishlists    Wishlist[]
+  reservations Reservation[]
+}
+
+model Wishlist {
+  id            String     @id @default(uuid())
+  ownerId       String
+  title         String
+  description   String?
+  visibility    Visibility @default(PRIVATE)
+  coverUrl      String?
+  coverPublicId String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  owner User       @relation(fields: [ownerId], references: [id])
+  items WishItem[]
+}
+
+model WishItem {
+  id            String     @id @default(uuid())
+  wishlistId    String
+  title         String
+  description   String?
+  url           String?
+  priceCents    Int?
+  currency      String?
+  priority      Int        @default(3)
+  imageUrl      String?
+  imagePublicId String?
+  status        ItemStatus @default(AVAILABLE)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  wishlist     Wishlist      @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+}
+
+model Reservation {
+  id           String            @id @default(uuid())
+  wishItemId   String
+  reservedById String
+  status       ReservationStatus @default(ACTIVE)
+  reservedAt   DateTime          @default(now())
+  fulfilledAt  DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  wishItem   WishItem @relation(fields: [wishItemId], references: [id])
+  reservedBy User     @relation(fields: [reservedById], references: [id])
+}
